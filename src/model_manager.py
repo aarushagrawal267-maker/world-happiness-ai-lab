@@ -16,7 +16,7 @@ from typing import Any
 
 import joblib
 
-from .config import MODELS_DIR, REPORTS_DIR
+from .config import BROWSER_DEMO, MODELS_DIR, REPORTS_DIR
 
 REGISTRY_FILE = MODELS_DIR / "registry.json"
 RESULTS_FILE = REPORTS_DIR / "experiment_results.json"
@@ -87,13 +87,24 @@ def save_model(pipeline, name: str, metadata: dict | None = None) -> Path:
     return path
 
 
+def browser_verified() -> dict[str, float]:
+    """Browser demo only: {model name: max |prediction difference|} from ``models/browser_verified.json`` — models
+    checked to predict the same in the browser runtime as with the pinned libraries (see browser_demo/build.py)."""
+    if not BROWSER_DEMO:
+        return {}
+    try:
+        return json.loads((MODELS_DIR / "browser_verified.json").read_text(encoding="utf-8"))["max_abs_diff"]
+    except Exception:
+        return {}
+
+
 def load_model(name: str):
     path = model_path(name)
     if not path.exists():
         return None
     reg = read_registry().get(name, {})
     saved_sklearn = reg.get("versions", {}).get("scikit-learn")
-    if saved_sklearn and saved_sklearn != library_versions()["scikit-learn"]:
+    if saved_sklearn and saved_sklearn != library_versions()["scikit-learn"] and name not in browser_verified():
         return None  # incompatible pickle → caller retrains
     try:
         with warnings.catch_warnings():
@@ -136,4 +147,5 @@ def artifacts_compatible() -> bool:
     prod = reg.get("production_best")
     if not prod or not model_path("production_best").exists():
         return False
-    return prod.get("versions", {}).get("scikit-learn") == library_versions()["scikit-learn"]
+    return (prod.get("versions", {}).get("scikit-learn") == library_versions()["scikit-learn"]
+            or "production_best" in browser_verified())

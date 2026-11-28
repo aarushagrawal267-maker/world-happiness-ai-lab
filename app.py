@@ -13,6 +13,7 @@ st.set_page_config(
 )
 
 from src import ui  # noqa: E402
+from src.config import BROWSER_DEMO  # noqa: E402
 
 ui.inject_css()
 ui.sidebar_brand()
@@ -49,6 +50,11 @@ pages = {
     ],
 }
 
+if BROWSER_DEMO:  # the in-browser build serves the committed models only; training needs the full app
+    pages["Machine Learning"] = [p for p in pages["Machine Learning"] if p.title != "ML Training Lab"]
 nav = st.navigation(pages, expanded=True)
 ui.sidebar_status(ui.bundle(), ui.results())
+if BROWSER_DEMO:
+    st.info("**Browser demo** — runs entirely in your browser. Some features (model training, the XGBoost models and SHAP "
+            "explanations) are only in the full app, which runs locally — see the project README.", icon=":material/language:")
 nav.run()

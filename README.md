@@ -6,12 +6,20 @@ exploratory analysis, formal statistics, feature engineering, seven regression m
 country clustering, explainable AI, an interactive world map, country comparison, happiness prediction with calibrated
 intervals, a what-if scenario simulator and an automated insights engine — all in a premium dark-themed Streamlit app.
 
+**Live demo:** https://huggingface.co/spaces/agrawalaarush08/world-happiness-ai-lab
+
+> The live demo is a **browser-only build**: the app runs entirely in your browser (Python compiled to WebAssembly),
+> so the first load takes about 30–60 seconds. It serves the 28 committed scikit-learn models, which were checked to
+> give the same predictions in the browser as with the pinned libraries (largest difference 3.6 × 10⁻¹⁵ ladder points
+> over all 2,199 country-years). Model training, the XGBoost models and SHAP explanations need the full app — see
+> [§15c](#15c-browser-demo).
+
 > **Important.** Happiness scores here are national averages of *reported* life evaluations (the Cantril ladder, 0–10),
 > not an objective measurement of how happy every individual is. Every relationship the platform shows is a statistical
 > **association** in observational country-level data; none is presented as a cause.
 
 ## Quick start
-Needs **Python 3.12 or 3.13** (64-bit). Python 3.11 will not work: the pinned numpy/SciPy/XGBoost/SHAP versions need 3.12+.
+Needs **Python 3.12 or newer** (64-bit; CI tests 3.12 and 3.13). Python 3.11 will not work: the pinned numpy/SciPy/XGBoost/SHAP versions need 3.12+.
 ```bash
 git clone https://github.com/aarushagrawal267-maker/world-happiness-ai-lab.git
 cd world-happiness-ai-lab
@@ -24,15 +32,35 @@ python -m pytest -q                # optional: run the 109 automated tests
 Datasets and trained models are already included, so the app works offline straight after installation.
 
 ## Screenshots
-| Home dashboard | Global happiness explorer |
-|---|---|
-| ![Home](docs/screenshots/01_home.png) | ![World map](docs/screenshots/02_Global_Happiness_Explorer.png) |
-| **Happiness prediction** | **What-if simulator** |
-| ![Prediction](docs/screenshots/11_Happiness_Prediction.png) | ![What-if](docs/screenshots/12_What_If_Simulator.png) |
-| **Model comparison** | **Explainable AI** |
-| ![Models](docs/screenshots/08_Model_Comparison.png) | ![XAI](docs/screenshots/10_Explainable_AI.png) |
+All 15 pages of the app, in navigation order. Click a thumbnail to open the full-size screenshot.
 
-More screenshots of every page are in [`docs/screenshots/`](docs/screenshots/).
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%"><b>Home dashboard</b><br><a href="docs/screenshots/01_home.png"><img src="docs/screenshots/01_home.png" alt="Home dashboard" width="280"></a></td>
+    <td align="center" valign="top" width="33%"><b>Global happiness explorer</b><br><a href="docs/screenshots/02_Global_Happiness_Explorer.png"><img src="docs/screenshots/02_Global_Happiness_Explorer.png" alt="Global happiness explorer" width="280"></a></td>
+    <td align="center" valign="top" width="33%"><b>Exploratory analysis</b><br><a href="docs/screenshots/03_Exploratory_Analysis.png"><img src="docs/screenshots/03_Exploratory_Analysis.png" alt="Exploratory analysis" width="280"></a></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%"><b>Statistical analysis</b><br><a href="docs/screenshots/04_Statistical_Analysis.png"><img src="docs/screenshots/04_Statistical_Analysis.png" alt="Statistical analysis" width="280"></a></td>
+    <td align="center" valign="top" width="33%"><b>Country comparison</b><br><a href="docs/screenshots/05_Country_Comparison.png"><img src="docs/screenshots/05_Country_Comparison.png" alt="Country comparison" width="280"></a></td>
+    <td align="center" valign="top" width="33%"><b>Historical trends</b><br><a href="docs/screenshots/06_Historical_Trends.png"><img src="docs/screenshots/06_Historical_Trends.png" alt="Historical trends" width="280"></a></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%"><b>Country clustering</b><br><a href="docs/screenshots/07_Country_Clustering.png"><img src="docs/screenshots/07_Country_Clustering.png" alt="Country clustering" width="280"></a></td>
+    <td align="center" valign="top" width="33%"><b>Model comparison</b><br><a href="docs/screenshots/08_Model_Comparison.png"><img src="docs/screenshots/08_Model_Comparison.png" alt="Model comparison" width="280"></a></td>
+    <td align="center" valign="top" width="33%"><b>Model evaluation</b><br><a href="docs/screenshots/09_Model_Evaluation.png"><img src="docs/screenshots/09_Model_Evaluation.png" alt="Model evaluation" width="280"></a></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%"><b>Explainable AI</b><br><a href="docs/screenshots/10_Explainable_AI.png"><img src="docs/screenshots/10_Explainable_AI.png" alt="Explainable AI" width="280"></a></td>
+    <td align="center" valign="top" width="33%"><b>Happiness prediction</b><br><a href="docs/screenshots/11_Happiness_Prediction.png"><img src="docs/screenshots/11_Happiness_Prediction.png" alt="Happiness prediction" width="280"></a></td>
+    <td align="center" valign="top" width="33%"><b>What-if simulator</b><br><a href="docs/screenshots/12_What_If_Simulator.png"><img src="docs/screenshots/12_What_If_Simulator.png" alt="What-if simulator" width="280"></a></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%"><b>Automated insights</b><br><a href="docs/screenshots/13_Automated_Insights.png"><img src="docs/screenshots/13_Automated_Insights.png" alt="Automated insights" width="280"></a></td>
+    <td align="center" valign="top" width="33%"><b>Dataset explorer</b><br><a href="docs/screenshots/14_Dataset_Explorer.png"><img src="docs/screenshots/14_Dataset_Explorer.png" alt="Dataset explorer" width="280"></a></td>
+    <td align="center" valign="top" width="33%"><b>ML training lab</b><br><a href="docs/screenshots/15_Machine_Learning_Training.png"><img src="docs/screenshots/15_Machine_Learning_Training.png" alt="ML training lab" width="280"></a></td>
+  </tr>
+</table>
 
 ---
 
@@ -236,6 +264,24 @@ automatically with a compact search (≈1–3 minutes on a laptop CPU); afterwar
 The first build installs `requirements.txt` (a few minutes). Trained models are committed in `models/` and the library versions are pinned to match,
 so the app opens immediately without retraining; if versions ever differ, it retrains itself automatically (≈2–5 min on the free tier).
 You get a URL like `https://<your-app-name>.streamlit.app`. Every push to the branch redeploys the app.
+
+## 15c. Browser demo
+The live demo is a static site built by `browser_demo/build.py` and hosted as a free *static* Hugging Face Space. It
+runs this same Streamlit app in the browser with [stlite](https://github.com/whitphx/stlite) (Pyodide 314.0.3:
+Python 3.14, scikit-learn 1.8.0, pandas 3.0.2), with `WHL_BROWSER_DEMO=1`. The browser's libraries are older than the
+pinned ones, so nothing is shipped unless it was checked:
+* **Models.** `browser_demo/verify_models.py` records every committed model's predictions for all 2,199 country-years,
+  with the pinned libraries and inside the browser runtime (`browser_demo/verify.html`); the largest differences are in
+  `browser_demo/verified_models.json`. All 28 scikit-learn models match (≤ 3.6 × 10⁻¹⁵); the four XGBoost models do not
+  (about 5 ladder points — the browser has XGBoost 2.1.4), so they are left out. Their stored test metrics are still
+  shown on the comparison pages.
+* **Data.** `browser_demo/verify_data.py` checked that the browser builds the same panel from `data/raw` (largest
+  difference 2.5 × 10⁻¹⁴; rankings and every edition table identical).
+* **Explanations.** SHAP cannot run in the browser, so the SHAP tab and per-country/per-estimate explanations show a
+  note instead; permutation importance and partial dependence (computed live from the verified models) remain.
+* The ML Training Lab is hidden; training needs the full app.
+
+To rebuild: `python browser_demo/build.py`, then upload `browser_demo/dist/` to a static Space.
 
 ## 16. Train models
 ```bash
