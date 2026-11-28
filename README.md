@@ -6,6 +6,14 @@ exploratory analysis, formal statistics, feature engineering, seven regression m
 country clustering, explainable AI, an interactive world map, country comparison, happiness prediction with calibrated
 intervals, a what-if scenario simulator and an automated insights engine — all in a premium dark-themed Streamlit app.
 
+**Live demo:** https://huggingface.co/spaces/agrawalaarush08/world-happiness-ai-lab
+
+> The live demo is a **browser-only build**: the app runs entirely in your browser (Python compiled to WebAssembly),
+> so the first load takes about 30–60 seconds. It serves the 28 committed scikit-learn models, which were checked to
+> give the same predictions in the browser as with the pinned libraries (largest difference 3.6 × 10⁻¹⁵ ladder points
+> over all 2,199 country-years). Model training, the XGBoost models and SHAP explanations need the full app — see
+> [§15c](#15c-browser-demo).
+
 > **Important.** Happiness scores here are national averages of *reported* life evaluations (the Cantril ladder, 0–10),
 > not an objective measurement of how happy every individual is. Every relationship the platform shows is a statistical
 > **association** in observational country-level data; none is presented as a cause.
@@ -256,6 +264,24 @@ automatically with a compact search (≈1–3 minutes on a laptop CPU); afterwar
 The first build installs `requirements.txt` (a few minutes). Trained models are committed in `models/` and the library versions are pinned to match,
 so the app opens immediately without retraining; if versions ever differ, it retrains itself automatically (≈2–5 min on the free tier).
 You get a URL like `https://<your-app-name>.streamlit.app`. Every push to the branch redeploys the app.
+
+## 15c. Browser demo
+The live demo is a static site built by `browser_demo/build.py` and hosted as a free *static* Hugging Face Space. It
+runs this same Streamlit app in the browser with [stlite](https://github.com/whitphx/stlite) (Pyodide 314.0.3:
+Python 3.14, scikit-learn 1.8.0, pandas 3.0.2), with `WHL_BROWSER_DEMO=1`. The browser's libraries are older than the
+pinned ones, so nothing is shipped unless it was checked:
+* **Models.** `browser_demo/verify_models.py` records every committed model's predictions for all 2,199 country-years,
+  with the pinned libraries and inside the browser runtime (`browser_demo/verify.html`); the largest differences are in
+  `browser_demo/verified_models.json`. All 28 scikit-learn models match (≤ 3.6 × 10⁻¹⁵); the four XGBoost models do not
+  (about 5 ladder points — the browser has XGBoost 2.1.4), so they are left out. Their stored test metrics are still
+  shown on the comparison pages.
+* **Data.** `browser_demo/verify_data.py` checked that the browser builds the same panel from `data/raw` (largest
+  difference 2.5 × 10⁻¹⁴; rankings and every edition table identical).
+* **Explanations.** SHAP cannot run in the browser, so the SHAP tab and per-country/per-estimate explanations show a
+  note instead; permutation importance and partial dependence (computed live from the verified models) remain.
+* The ML Training Lab is hidden; training needs the full app.
+
+To rebuild: `python browser_demo/build.py`, then upload `browser_demo/dist/` to a static Space.
 
 ## 16. Train models
 ```bash
