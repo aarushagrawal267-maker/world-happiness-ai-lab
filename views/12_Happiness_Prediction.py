@@ -4,8 +4,8 @@ import streamlit as st
 
 from src import ui
 from src import visualization as viz
-from src.config import TARGET
-from src.explainability import explain_instance
+from src.config import BROWSER_DEMO, TARGET
+from src.explainability import SHAP_AVAILABLE, explain_instance
 from src.prediction import extreme_warning, input_specs, mahalanobis_extrapolation, nearest_profiles, predict_one, validate_inputs
 from src.train import build_modeling_frame
 
@@ -140,9 +140,14 @@ if go_btn or st.session_state.get("pred_last"):
     import pandas as pd
 
     row = pd.DataFrame([{f: values[f] for f in feats}])
-    ex = explain_instance(pipe, frame[feats].dropna(), row)
+    no_shap = BROWSER_DEMO and not SHAP_AVAILABLE  # the browser demo shows no approximate substitute for SHAP
+    ex = None if no_shap else explain_instance(pipe, frame[feats].dropna(), row)
     with c1:
-        ui.chart(viz.waterfall(ex["contributions"], ex["base_value"], ex["prediction"], f"Contribution of each input · {ex['method']}"), key="pwf")
+        if ex is None:
+            ui.callout("A per-input explanation of this estimate uses SHAP, which cannot run in this browser demo. It is in the full "
+                       "app, which runs locally.", "info")
+        else:
+            ui.chart(viz.waterfall(ex["contributions"], ex["base_value"], ex["prediction"], f"Contribution of each input · {ex['method']}"), key="pwf")
     with c2:
         if mname.startswith("production_") and reg.get(f"eval_group_{meta['model_key']}", {}).get("features") == feats:
             pi = ui.permutation_importance(f"eval_group_{meta['model_key']}", "group")

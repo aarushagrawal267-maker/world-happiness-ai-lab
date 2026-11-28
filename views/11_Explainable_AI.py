@@ -3,7 +3,7 @@ import streamlit as st
 
 from src import ui
 from src import visualization as viz
-from src.config import LABELS, SHORT_LABELS, TARGET
+from src.config import BROWSER_DEMO, LABELS, SHORT_LABELS, TARGET
 from src.explainability import SHAP_AVAILABLE, explain_instance, native_importance, pdp, shap_explanation, shap_importance
 from src.regression_models import MODEL_SPECS
 from src.train import build_modeling_frame, make_splits
@@ -19,7 +19,7 @@ ui.callout("<b>Feature importance is model-dependent and is not causal.</b> It s
 res = ui.ensure_trained()
 reg = ui.registry()
 b = ui.bundle()
-keys = list(res["experiments"]["group"]["models"])
+keys = [m for m in res["experiments"]["group"]["models"] if f"eval_group_{m}" in reg]  # the browser demo ships fewer models
 k = st.selectbox("Model to explain", keys, index=keys.index(res["best_model"]["key"]), format_func=lambda x: MODEL_SPECS[x].name + (" ★ best" if x == res["best_model"]["key"] else ""))
 eval_name = f"eval_group_{k}"
 pipe = ui.require_model(eval_name)
@@ -48,7 +48,9 @@ with t1:
 
 with t2:
     if not SHAP_AVAILABLE:
-        ui.callout("SHAP is not installed — permutation importance and partial dependence remain available as fallbacks.", "warn")
+        ui.callout("SHAP cannot run in this browser demo; it is available in the full app, which runs locally. Permutation importance "
+                   "and partial dependence remain available." if BROWSER_DEMO else
+                   "SHAP is not installed — permutation importance and partial dependence remain available as fallbacks.", "warn")
     else:
         n = st.slider("Rows explained", 100, len(Xte), min(300, len(Xte)), step=50)
         expl = shap_explanation(pipe, Xtr, Xte.sample(n, random_state=0) if n < len(Xte) else Xte)
@@ -77,47 +79,51 @@ with t3:
                "some combinations behind the curve rarely occur in reality.")
 
 with t4:
-    use_prod = st.toggle("Use production model (trained on all countries)", value=False,
-                         help="Off: the evaluation model, which never saw test countries — honest errors for test countries. On: the model used by the prediction tools.")
-    pmodel = ui.require_model(f"production_{k}") if use_prod else pipe
-    test_c = set(split.test["country"])
-    opts = sorted(frame["country"].unique())
-    default = next((c for c in ["Costa Rica", "Mexico", "Japan", "Finland"] if c in opts), opts[0])
-    c1, c2 = st.columns(2)
-    with c1:
-        country = st.selectbox("Country", opts, index=opts.index(default), format_func=lambda c: c + ("  · unseen in training" if (c in test_c and not use_prod) else ""))
-    rows = frame[frame["country"] == country].sort_values("year")
-    with c2:
-        year = st.selectbox("Year", rows["year"].tolist()[::-1])
-    row = rows[rows["year"] == year]
-    ex = explain_instance(pmodel, Xtr, row[feats])
-    actual = float(row[TARGET].iloc[0])
-    err = actual - ex["prediction"]
-    in_train = (country not in test_c and country not in set(split.val["country"])) or use_prod
-    ui.kpi_cards([
-        {"label": "Actual Life Ladder", "value": f"{actual:.2f}", "sub": f"{country} {year}", "icon": "●"},
-        {"label": "Predicted", "value": f"{ex['prediction']:.2f}", "sub": MODEL_SPECS[k].name, "icon": "◎"},
-        {"label": "Prediction error", "value": f"{err:+.2f}", "sub": "actual − predicted", "icon": "±",
-         "accent": "linear-gradient(90deg,#4FE3C1,#9BE57A)" if abs(err) < 0.5 else "linear-gradient(90deg,#FF6B8B,#FFB86B)"},
-        {"label": "Country seen in training?", "value": "yes" if in_train else "no", "sub": "errors are optimistic if yes" if in_train else "honest out-of-sample error", "icon": "?"},
-    ])
-    c1, c2 = st.columns([1.3, 1])
-    with c1:
-        ui.chart(viz.waterfall(ex["contributions"], ex["base_value"], ex["prediction"], f"Why the model predicts {ex['prediction']:.2f} · {ex['method']}"), key="wf")
-    with c2:
-        cdf = ex["contributions"].copy()
-        cdf["feature"] = cdf["feature"].map(lambda x: SHORT_LABELS.get(x, x))
-        up = cdf[cdf["contribution"] > 0].sort_values("contribution", ascending=False)
-        dn = cdf[cdf["contribution"] < 0].sort_values("contribution")
-        st.markdown("**Factors associated with a higher prediction**")
-        st.markdown("\n".join(f"- {r.feature} = {r.value:.3g} → **{r.contribution:+.2f}**" for r in up.itertuples()) or "—")
-        st.markdown("**Factors associated with a lower prediction**")
-        st.markdown("\n".join(f"- {r.feature} = {r.value:.3g} → **{r.contribution:+.2f}**" for r in dn.itertuples()) or "—")
-        st.caption("Contributions are relative to the average prediction over the training data; they describe the model's arithmetic, not real-world effects.")
-    hist = rows.copy()
-    hist["predicted"] = pmodel.predict(hist[feats])
-    long = pd.concat([hist[["year"]].assign(series="Actual", v=hist[TARGET]), hist[["year"]].assign(series="Predicted", v=hist["predicted"])])
-    long["country"] = long["series"]
-    fig = viz.trend_lines(long.rename(columns={"v": "Life Ladder"}), "Life Ladder", group="series", order=["Actual", "Predicted"], title=f"{country}: actual vs predicted over time")
-    ui.chart(fig, key="cty_trend")
+    if BROWSER_DEMO and not SHAP_AVAILABLE:
+        ui.callout("Per-country explanations use SHAP, which cannot run in this browser demo. They are in the full app, which runs "
+                   "locally; the Global importance and Partial dependence tabs work here.", "info")
+    else:
+        use_prod = st.toggle("Use production model (trained on all countries)", value=False,
+                             help="Off: the evaluation model, which never saw test countries — honest errors for test countries. On: the model used by the prediction tools.")
+        pmodel = ui.require_model(f"production_{k}") if use_prod else pipe
+        test_c = set(split.test["country"])
+        opts = sorted(frame["country"].unique())
+        default = next((c for c in ["Costa Rica", "Mexico", "Japan", "Finland"] if c in opts), opts[0])
+        c1, c2 = st.columns(2)
+        with c1:
+            country = st.selectbox("Country", opts, index=opts.index(default), format_func=lambda c: c + ("  · unseen in training" if (c in test_c and not use_prod) else ""))
+        rows = frame[frame["country"] == country].sort_values("year")
+        with c2:
+            year = st.selectbox("Year", rows["year"].tolist()[::-1])
+        row = rows[rows["year"] == year]
+        ex = explain_instance(pmodel, Xtr, row[feats])
+        actual = float(row[TARGET].iloc[0])
+        err = actual - ex["prediction"]
+        in_train = (country not in test_c and country not in set(split.val["country"])) or use_prod
+        ui.kpi_cards([
+            {"label": "Actual Life Ladder", "value": f"{actual:.2f}", "sub": f"{country} {year}", "icon": "●"},
+            {"label": "Predicted", "value": f"{ex['prediction']:.2f}", "sub": MODEL_SPECS[k].name, "icon": "◎"},
+            {"label": "Prediction error", "value": f"{err:+.2f}", "sub": "actual − predicted", "icon": "±",
+             "accent": "linear-gradient(90deg,#4FE3C1,#9BE57A)" if abs(err) < 0.5 else "linear-gradient(90deg,#FF6B8B,#FFB86B)"},
+            {"label": "Country seen in training?", "value": "yes" if in_train else "no", "sub": "errors are optimistic if yes" if in_train else "honest out-of-sample error", "icon": "?"},
+        ])
+        c1, c2 = st.columns([1.3, 1])
+        with c1:
+            ui.chart(viz.waterfall(ex["contributions"], ex["base_value"], ex["prediction"], f"Why the model predicts {ex['prediction']:.2f} · {ex['method']}"), key="wf")
+        with c2:
+            cdf = ex["contributions"].copy()
+            cdf["feature"] = cdf["feature"].map(lambda x: SHORT_LABELS.get(x, x))
+            up = cdf[cdf["contribution"] > 0].sort_values("contribution", ascending=False)
+            dn = cdf[cdf["contribution"] < 0].sort_values("contribution")
+            st.markdown("**Factors associated with a higher prediction**")
+            st.markdown("\n".join(f"- {r.feature} = {r.value:.3g} → **{r.contribution:+.2f}**" for r in up.itertuples()) or "—")
+            st.markdown("**Factors associated with a lower prediction**")
+            st.markdown("\n".join(f"- {r.feature} = {r.value:.3g} → **{r.contribution:+.2f}**" for r in dn.itertuples()) or "—")
+            st.caption("Contributions are relative to the average prediction over the training data; they describe the model's arithmetic, not real-world effects.")
+        hist = rows.copy()
+        hist["predicted"] = pmodel.predict(hist[feats])
+        long = pd.concat([hist[["year"]].assign(series="Actual", v=hist[TARGET]), hist[["year"]].assign(series="Predicted", v=hist["predicted"])])
+        long["country"] = long["series"]
+        fig = viz.trend_lines(long.rename(columns={"v": "Life Ladder"}), "Life Ladder", group="series", order=["Actual", "Predicted"], title=f"{country}: actual vs predicted over time")
+        ui.chart(fig, key="cty_trend")
 ui.footer()
